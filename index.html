@@ -13,26 +13,55 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #1e1e1e;
       color: #ffffff;
-      transition: background-color 0.15s ease;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    /* 背景色ステータス（VORモードおよび待機時） */
-    body.state-idle { background-color: #1e1e1e; }
-    body.state-low  { background-color: #1565C0; } /* 遅い：青 */
-    body.state-ok   { background-color: #2E7D32; } /* ちょうど良い：緑 */
-    body.state-high { background-color: #C62828; } /* 速い：赤 */
+    /* 端末の向きに関わらず常に横向きレイアウトを維持するルートコンテナ */
+    #app-root {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100dvh;
+      background-color: #1e1e1e;
+      transition: background-color 0.15s ease;
+      overflow: hidden;
+    }
+
+    /* 端末が縦向きの場合は90度回転させて横長画面として表示 */
+    @media (orientation: portrait) {
+      #app-root {
+        width: 100dvh;
+        height: 100vw;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
+      }
+      /* 縦持ち回転時のカメラプレビュー向き補正 */
+      #app-root video {
+        transform: rotate(-90deg) scaleX(-1);
+        width: 177.78%;
+        height: 177.78%;
+      }
+    }
+
+    /* 背景色ステータス（VOR練習時・VOR実行中・待機時） */
+    #app-root.state-idle { background-color: #1e1e1e; }
+    #app-root.state-low  { background-color: #1565C0; } /* 遅い：青 */
+    #app-root.state-ok   { background-color: #2E7D32; } /* ちょうど良い：緑 */
+    #app-root.state-high { background-color: #C62828; } /* 速い：赤 */
 
     /* ===== 準備画面（録画前・録画停止後） ===== */
     #setup-screen {
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       display: flex;
       flex-direction: row;
       justify-content: space-between;
       align-items: stretch;
-      padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      padding: 14px 20px;
       gap: 16px;
     }
 
@@ -53,14 +82,14 @@
     }
 
     #status-label {
-      font-size: clamp(1.25rem, 3.2vw, 1.9rem);
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       line-height: 1.2;
     }
 
     #metrics {
-      font-size: clamp(0.76rem, 1.5vw, 0.88rem);
+      font-size: clamp(0.74rem, 1.4vw, 0.86rem);
       line-height: 1.45;
       background: rgba(0, 0, 0, 0.4);
       padding: 7px 11px;
@@ -75,7 +104,7 @@
     }
     .selector-title {
       font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.75);
+      color: rgba(255, 255, 255, 0.8);
       font-weight: 600;
       letter-spacing: 0.04em;
     }
@@ -86,11 +115,11 @@
     .pill-btn {
       flex: 1;
       padding: 7px 6px;
-      font-size: clamp(0.74rem, 1.45vw, 0.85rem);
+      font-size: clamp(0.72rem, 1.4vw, 0.84rem);
       font-weight: 700;
-      border: 2px solid rgba(255, 255, 255, 0.32);
+      border: 2px solid rgba(255, 255, 255, 0.35);
       border-radius: 10px;
-      background: rgba(0, 0, 0, 0.32);
+      background: rgba(0, 0, 0, 0.35);
       color: #dddddd;
       cursor: pointer;
       line-height: 1.25;
@@ -110,9 +139,10 @@
     #vor-options {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      font-size: 0.8rem;
-      background: rgba(0, 0, 0, 0.3);
+      font-size: 0.78rem;
+      background: rgba(0, 0, 0, 0.35);
       padding: 6px 10px;
       border-radius: 8px;
     }
@@ -124,6 +154,11 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
+    }
+    .practice-badge {
+      font-size: 0.72rem;
+      color: #ffeb3b;
+      font-weight: 700;
     }
 
     /* 操作ボタン・ダウンロードエリア */
@@ -139,7 +174,7 @@
     button.action-btn {
       flex: 1;
       padding: 10px 12px;
-      font-size: clamp(0.88rem, 1.8vw, 1rem);
+      font-size: clamp(0.86rem, 1.7vw, 0.98rem);
       font-weight: 800;
       border: none;
       border-radius: 10px;
@@ -157,7 +192,7 @@
       display: none;
       flex-direction: column;
       gap: 6px;
-      background: rgba(0, 0, 0, 0.48);
+      background: rgba(0, 0, 0, 0.5);
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.25);
@@ -169,13 +204,13 @@
     }
     .dl-btn {
       flex: 1;
-      min-width: 140px;
+      min-width: 130px;
       text-align: center;
-      padding: 8px 10px;
+      padding: 7px 10px;
       background: rgba(255, 255, 255, 0.94);
       color: #000000;
       border-radius: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       text-decoration: none;
     }
@@ -184,7 +219,7 @@
       color: #000000;
     }
     #order-display {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       color: #ffeb3b;
       word-break: break-all;
@@ -209,6 +244,9 @@
       overflow: hidden;
       border: 2px solid rgba(255, 255, 255, 0.45);
       background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     video {
       width: 100%;
@@ -223,7 +261,7 @@
       background: rgba(0, 0, 0, 0.4);
       padding: 8px 11px;
       border-radius: 10px;
-      font-size: clamp(0.75rem, 1.5vw, 0.84rem);
+      font-size: clamp(0.74rem, 1.4vw, 0.82rem);
       line-height: 1.5;
     }
     .legend-item {
@@ -245,15 +283,15 @@
     /* ===== 実行画面（カウントダウン・録画中） ===== */
     #session-screen {
       display: none;
-      position: fixed;
+      position: absolute;
       inset: 0;
-      width: 100vw;
-      height: 100dvh;
+      width: 100%;
+      height: 100%;
     }
-    body.is-running #setup-screen {
+    #app-root.is-running #setup-screen {
       display: none;
     }
-    body.is-running #session-screen {
+    #app-root.is-running #session-screen {
       display: block;
     }
 
@@ -294,26 +332,25 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
       pointer-events: none;
       z-index: 20;
     }
-    /* 注視点と重ならないように下にずらす場合のクラス */
     #timer-overlay.below-dot {
-      top: calc(50% + 95px);
+      top: calc(50% + 92px);
     }
 
     .ring-wrapper {
       position: relative;
-      width: 112px;
-      height: 112px;
+      width: 104px;
+      height: 104px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .ring-svg {
-      width: 112px;
-      height: 112px;
+      width: 104px;
+      height: 104px;
       transform: rotate(-90deg);
     }
     .ring-bg {
@@ -326,23 +363,23 @@
       stroke: #ffeb3b;
       stroke-width: 8;
       stroke-linecap: round;
-      stroke-dasharray: 289.0265; /* 2 * PI * 46 */
+      stroke-dasharray: 289.0265;
       stroke-dashoffset: 0;
     }
     #timer-number {
       position: absolute;
-      font-size: 2.5rem;
+      font-size: 2.3rem;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
     }
     #timer-instruction {
-      font-size: clamp(1.3rem, 3.4vw, 2rem);
+      font-size: clamp(1.2rem, 3vw, 1.85rem);
       font-weight: 800;
       color: #ffffff;
       background: rgba(0, 0, 0, 0.58);
-      padding: 8px 20px;
+      padding: 7px 18px;
       border-radius: 999px;
       letter-spacing: 0.05em;
       text-align: center;
@@ -354,14 +391,14 @@
     #amp-warning {
       display: none;
       position: absolute;
-      top: max(18px, env(safe-area-inset-top));
+      top: 16px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(255, 193, 7, 0.95);
       color: #000000;
       font-weight: 800;
-      font-size: clamp(0.95rem, 2.3vw, 1.25rem);
-      padding: 8px 20px;
+      font-size: clamp(0.9rem, 2.2vw, 1.2rem);
+      padding: 7px 18px;
       border-radius: 999px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
       z-index: 30;
@@ -372,8 +409,8 @@
     /* 隅のアイコン終了ボタン（文字なし・小型） */
     #btn-stop-icon {
       position: absolute;
-      right: max(14px, env(safe-area-inset-right));
-      bottom: max(14px, env(safe-area-inset-bottom));
+      right: 16px;
+      bottom: 16px;
       width: 40px;
       height: 40px;
       border-radius: 50%;
@@ -390,133 +427,118 @@
     #btn-stop-icon:active {
       background: rgba(255, 255, 255, 0.25);
     }
-
-    /* 縦向きフォールバック */
-    @media (orientation: portrait) {
-      #setup-screen {
-        flex-direction: column;
-        overflow-y: auto;
-      }
-      #left-panel, #right-panel {
-        width: 100%;
-        flex: none;
-      }
-      #preview-wrapper {
-        max-width: 180px;
-        aspect-ratio: 3 / 4;
-      }
-      #info-card {
-        max-width: 100%;
-      }
-    }
   </style>
 </head>
-<body class="state-idle">
+<body>
+  <div id="app-root" class="state-idle">
 
-  <!-- ===== 準備画面 ===== -->
-  <div id="setup-screen">
-    <div id="left-panel">
-      <div class="header-row">
-        <div id="status-label">待機中</div>
-      </div>
-
-      <div id="metrics">
-        実解像度: <span id="cam-res">-</span> / 実FPS: <span id="cam-fps">-</span> / 推論FPS: <span id="inf-fps">-</span><br>
-        Yaw角: <span id="yaw-val">0.0</span>° / 周波数: <span id="freq-val">0.00</span> Hz / 振幅: <span id="amp-val">0.0</span>°
-      </div>
-
-      <!-- 実験モード選択 -->
-      <div class="selector-group">
-        <div class="selector-title">実験モード</div>
-        <div class="btn-row" id="exp-mode-selector">
-          <button type="button" class="pill-btn active" data-exp="calib">キャリブレーション<br>(7段階・自動終了)</button>
-          <button type="button" class="pill-btn" data-exp="vor">VORモード<br>(2.0Hz ガイド)</button>
-          <button type="button" class="pill-btn" data-exp="valid">検証モード<br>(5点ランダム×2周)</button>
-        </div>
-      </div>
-
-      <!-- VORモード用オプション -->
-      <div id="vor-options" class="hidden">
-        <label>
-          <input type="checkbox" id="chk-metronome" />
-          2.0Hz メトロノーム音 (120 BPM)
-        </label>
-      </div>
-
-      <!-- 画質・FPS選択 -->
-      <div class="selector-group">
-        <div class="selector-title">カメラ画質・FPS</div>
-        <div class="btn-row" id="cam-mode-selector">
-          <button type="button" class="pill-btn active" data-cam="4k30">4K 30fps<br>(3840×2160)</button>
-          <button type="button" class="pill-btn" data-cam="2k60">2K 60fps<br>(1920×1080)</button>
-          <button type="button" class="pill-btn" data-cam="720p60">720p 60fps<br>(1280×720)</button>
-        </div>
-      </div>
-
-      <!-- 操作ボタン & 結果ダウンロード -->
-      <div id="controls">
-        <div class="action-row">
-          <button id="btn-start" class="action-btn" type="button">1. カメラ起動</button>
-          <button id="btn-rec" class="action-btn" type="button" disabled>2. 録画開始</button>
+    <!-- ===== 準備画面 ===== -->
+    <div id="setup-screen">
+      <div id="left-panel">
+        <div class="header-row">
+          <div id="status-label">待機中</div>
         </div>
 
-        <div id="result-box">
-          <div class="download-row">
-            <a id="download-video" class="dl-btn">動画を保存する</a>
-            <a id="download-order" class="dl-btn secondary" style="display: none;">提示順TXTを保存</a>
+        <div id="metrics">
+          実解像度: <span id="cam-res">-</span> / 実FPS: <span id="cam-fps">-</span> / 推論FPS: <span id="inf-fps">-</span><br>
+          Yaw角: <span id="yaw-val">0.0</span>° / 周波数: <span id="freq-val">0.00</span> Hz / 振幅: <span id="amp-val">0.0</span>°
+        </div>
+
+        <!-- 実験モード選択 -->
+        <div class="selector-group">
+          <div class="selector-title">実験モード</div>
+          <div class="btn-row" id="exp-mode-selector">
+            <button type="button" class="pill-btn active" data-exp="calib">キャリブレーション<br>(7段階・自動終了)</button>
+            <button type="button" class="pill-btn" data-exp="vor">VORモード<br>(2.0Hz ガイド)</button>
+            <button type="button" class="pill-btn" data-exp="valid">検証モード<br>(5点ランダム×2周)</button>
           </div>
-          <div id="order-display" style="display: none;"></div>
+        </div>
+
+        <!-- VORモード用オプション -->
+        <div id="vor-options" class="hidden">
+          <label>
+            <input type="checkbox" id="chk-metronome" />
+            2.0Hz メトロノーム音 (120 BPM)
+          </label>
+          <span class="practice-badge">※カメラ起動中は録画前も背景色で練習できます</span>
+        </div>
+
+        <!-- 画質・FPS選択 -->
+        <div class="selector-group">
+          <div class="selector-title">カメラ画質・FPS</div>
+          <div class="btn-row" id="cam-mode-selector">
+            <button type="button" class="pill-btn active" data-cam="4k30">4K 30fps<br>(3840×2160)</button>
+            <button type="button" class="pill-btn" data-cam="2k60">2K 60fps<br>(1920×1080)</button>
+            <button type="button" class="pill-btn" data-cam="720p60">720p 60fps<br>(1280×720)</button>
+          </div>
+        </div>
+
+        <!-- 操作ボタン & 結果ダウンロード -->
+        <div id="controls">
+          <div class="action-row">
+            <button id="btn-start" class="action-btn" type="button">1. カメラ起動</button>
+            <button id="btn-rec" class="action-btn" type="button" disabled>2. 録画開始</button>
+          </div>
+
+          <div id="result-box">
+            <div class="download-row">
+              <a id="download-video" class="dl-btn">動画を保存する</a>
+              <a id="download-order" class="dl-btn secondary" style="display: none;">提示順TXTを保存</a>
+            </div>
+            <div id="order-display" style="display: none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="right-panel">
+        <div id="preview-wrapper">
+          <video id="video" playsinline muted autoplay></video>
+        </div>
+
+        <div id="info-card">
+          <div id="legend-vor" style="display: none;">
+            <div class="legend-item"><span class="swatch blue"></span><span>青：遅い（1.4 Hz未満）</span></div>
+            <div class="legend-item"><span class="swatch green"></span><span>緑：ちょうど良い（1.5〜2.5 Hz）</span></div>
+            <div class="legend-item"><span class="swatch red"></span><span>赤：速い（2.6 Hz以上）</span></div>
+          </div>
+          <div id="legend-calib">
+            <strong>キャリブレーション:</strong><br>
+            導入(6秒)後、左→右へ7段階移動。<br>
+            各位置で3秒待機＋10秒注視を繰り返し自動終了します。
+          </div>
+          <div id="legend-valid" style="display: none;">
+            <strong>検証モード:</strong><br>
+            導入(6秒)後、左右5点を3秒ごとにランダム提示（2周・計10回）し自動終了します。
+          </div>
         </div>
       </div>
     </div>
 
-    <div id="right-panel">
-      <div id="preview-wrapper">
-        <video id="video" playsinline muted autoplay></video>
+    <!-- ===== 実行画面 ===== -->
+    <div id="session-screen">
+      <div id="fixation-dot"></div>
+
+      <div id="timer-overlay">
+        <div class="ring-wrapper">
+          <svg class="ring-svg" viewBox="0 0 112 112">
+            <circle class="ring-bg" cx="56" cy="56" r="46"></circle>
+            <circle id="ring-progress" class="ring-progress" cx="56" cy="56" r="46"></circle>
+          </svg>
+          <div id="timer-number">3</div>
+        </div>
+        <div id="timer-instruction">準備してください</div>
       </div>
 
-      <div id="info-card">
-        <div id="legend-vor" style="display: none;">
-          <div class="legend-item"><span class="swatch blue"></span><span>青：遅い（1.4 Hz未満）</span></div>
-          <div class="legend-item"><span class="swatch green"></span><span>緑：ちょうど良い（1.5〜2.5 Hz）</span></div>
-          <div class="legend-item"><span class="swatch red"></span><span>赤：速い（2.6 Hz以上）</span></div>
-        </div>
-        <div id="legend-calib">
-          <strong>キャリブレーション:</strong><br>
-          導入(6秒)後、左→右へ7段階移動。<br>
-          各位置で3秒待機＋10秒注視を繰り返し自動終了します。
-        </div>
-        <div id="legend-valid" style="display: none;">
-          <strong>検証モード:</strong><br>
-          導入(6秒)後、左右5点を3秒ごとにランダム提示（2周・計10回）し自動終了します。
-        </div>
-      </div>
-    </div>
-  </div>
+      <div id="amp-warning">振り幅が大きすぎます（小さく振ってください）</div>
 
-  <!-- ===== 実行画面 ===== -->
-  <div id="session-screen">
-    <div id="fixation-dot"></div>
-
-    <div id="timer-overlay">
-      <div class="ring-wrapper">
-        <svg class="ring-svg" viewBox="0 0 112 112">
-          <circle class="ring-bg" cx="56" cy="56" r="46"></circle>
-          <circle id="ring-progress" class="ring-progress" cx="56" cy="56" r="46"></circle>
+      <!-- アイコンのみの終了ボタン -->
+      <button id="btn-stop-icon" type="button" aria-label="終了" title="終了">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2"></rect>
         </svg>
-        <div id="timer-number">3</div>
-      </div>
-      <div id="timer-instruction">準備してください</div>
+      </button>
     </div>
 
-    <div id="amp-warning">振り幅が大きすぎます（小さく振ってください）</div>
-
-    <!-- アイコンのみの終了ボタン -->
-    <button id="btn-stop-icon" type="button" aria-label="終了" title="終了">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        <rect x="2.5" y="2.5" width="11" height="11" rx="2"></rect>
-      </svg>
-    </button>
   </div>
 
   <script type="module">
@@ -566,6 +588,7 @@
     /* =====================================================================
        DOM要素の取得
        ===================================================================== */
+    const appRoot = document.getElementById("app-root");
     const video = document.getElementById("video");
     const btnStart = document.getElementById("btn-start");
     const btnRec = document.getElementById("btn-rec");
@@ -627,7 +650,7 @@
 
     // VORピーク検出・周波数推定用
     let smoothedYaw = null;
-    let yawSamples = [];        // 直近2.5秒の { t, yaw }
+    let yawSamples = [];        // 直近2.2秒の { t, yaw }
     let peakTimes = [];         // 検出されたピーク時刻(ms)
     let lastTrend = 0;          // 1: 上昇中, -1: 下降中
     let extremeYaw = null;      // 現在の半周期での極値
@@ -655,6 +678,12 @@
         legendCalib.style.display = (selectedExpMode === "calib") ? "block" : "none";
         legendVor.style.display   = (selectedExpMode === "vor")   ? "block" : "none";
         legendValid.style.display = (selectedExpMode === "valid") ? "block" : "none";
+
+        // VORモード以外を選んだら背景色を待機色に戻す
+        if (selectedExpMode !== "vor") {
+          setBackgroundState("state-idle");
+          ampWarningEl.style.display = "none";
+        }
       });
     });
 
@@ -716,7 +745,6 @@
        注視点と円形カウントダウンアニメーション制御
        ===================================================================== */
     function setDotPosition(normalizedX) {
-      // normalizedX: 0.0 (左端) 〜 1.0 (右端), Yは常に画面中央(50%)
       fixationDot.style.left = `${(normalizedX * 100).toFixed(3)}%`;
       fixationDot.style.top = "50%";
       fixationDot.style.display = "block";
@@ -726,13 +754,6 @@
       fixationDot.style.display = "none";
     }
 
-    /**
-     * 指定秒数の円形ゲージ減少アニメーションを実行
-     * @param {number} durationSec 秒数
-     * @param {string} instructionText 表示する指示テキスト（空文字なら非表示）
-     * @param {boolean} placeBelowDot 注視点と重ならないよう下にずらすか
-     * @param {AbortSignal} signal 中断用シグナル
-     */
     function runTimerAnimation(durationSec, instructionText, placeBelowDot, signal) {
       return new Promise((resolve, reject) => {
         if (signal.aborted) return reject(new DOMException("Aborted", "AbortError"));
@@ -767,7 +788,6 @@
           const remainingMs = Math.max(0, durationMs - elapsed);
           const fractionElapsed = Math.min(1, elapsed / durationMs);
 
-          // 残り時間に合わせて円ゲージを減少させる
           ringProgress.style.strokeDashoffset = `${RING_CIRCUMFERENCE * fractionElapsed}`;
           timerNumber.textContent = `${Math.max(1, Math.ceil(remainingMs / 1000))}`;
 
@@ -839,9 +859,8 @@
     }
 
     function setBackgroundState(stateClass) {
-      const body = document.body;
-      body.classList.remove("state-idle", "state-low", "state-ok", "state-high");
-      body.classList.add(stateClass);
+      appRoot.classList.remove("state-idle", "state-low", "state-ok", "state-high");
+      appRoot.classList.add(stateClass);
     }
 
     /**
@@ -853,7 +872,6 @@
         yawSamples.shift();
       }
 
-      // 直近区間の片側振幅 (max - min) / 2 を計算
       if (yawSamples.length >= 4) {
         let minY = Infinity;
         let maxY = -Infinity;
@@ -864,7 +882,6 @@
         currentHalfAmpDeg = (maxY - minY) / 2;
       }
 
-      // ピーク検出（ヒステリシス 3.0° 以上でノイズによる誤検出を防止）
       const HYSTERESIS_DEG = 3.0;
       if (extremeYaw === null) {
         extremeYaw = yawDeg;
@@ -884,7 +901,6 @@
           extremeYaw = yawDeg;
           extremeTime = nowMs;
         } else if (extremeYaw - yawDeg >= HYSTERESIS_DEG) {
-          // 極大ピーク確定
           peakTimes.push(extremeTime);
           lastTrend = -1;
           extremeYaw = yawDeg;
@@ -895,7 +911,6 @@
           extremeYaw = yawDeg;
           extremeTime = nowMs;
         } else if (yawDeg - extremeYaw >= HYSTERESIS_DEG) {
-          // 極小ピーク確定
           peakTimes.push(extremeTime);
           lastTrend = 1;
           extremeYaw = yawDeg;
@@ -903,15 +918,12 @@
         }
       }
 
-      // 3秒以上古いピークは破棄
       while (peakTimes.length > 0 && nowMs - peakTimes[0] > 3000) {
         peakTimes.shift();
       }
 
-      // 最後のピークから1.5秒以上動きが止まっている場合は周波数0扱い
       if (peakTimes.length >= 2 && (nowMs - peakTimes[peakTimes.length - 1] <= 1500)) {
-        // 極大・極小の交互ピーク間隔は半周期 (T / 2) に相当するため、1周期 T = 2 * dt_half
-        const recentPeaks = peakTimes.slice(-5); // 直近最大4区間（2往復分）の平均
+        const recentPeaks = peakTimes.slice(-5);
         let sumHalfPeriodMs = 0;
         for (let i = 1; i < recentPeaks.length; i++) {
           sumHalfPeriodMs += (recentPeaks[i] - recentPeaks[i - 1]);
@@ -923,13 +935,14 @@
         currentFreqHz = 0;
       }
 
-      // 画面数値の更新
       yawValEl.textContent = yawDeg.toFixed(1);
       freqValEl.textContent = currentFreqHz.toFixed(2);
       ampValEl.textContent = currentHalfAmpDeg.toFixed(1);
 
-      // VOR実行中の背景色・警告更新
-      if (currentPhase === "vor") {
+      // VOR実行中、または待機画面でVORモードが選択されている間は背景色を更新（練習用）
+      const isVorFeedbackActive = (currentPhase === "vor") || (currentPhase === "idle" && selectedExpMode === "vor");
+
+      if (isVorFeedbackActive) {
         if (currentFreqHz < CONFIG.VOR_FREQ_LOW_MAX) {
           setBackgroundState("state-low"); // 1.4 Hz 未満：遅い（青）
         } else if (currentFreqHz <= CONFIG.VOR_FREQ_OK_MAX) {
@@ -938,7 +951,8 @@
           setBackgroundState("state-high"); // 2.6 Hz 以上：速い（赤）
         }
 
-        if (CONFIG.ENABLE_AMPLITUDE_ALERT && currentHalfAmpDeg >= CONFIG.VOR_MAX_AMPLITUDE_DEG) {
+        // 振幅警告はVOR本番実行中のみ表示（準備画面のUIと重ならないようにする）
+        if (currentPhase === "vor" && CONFIG.ENABLE_AMPLITUDE_ALERT && currentHalfAmpDeg >= CONFIG.VOR_MAX_AMPLITUDE_DEG) {
           ampWarningEl.style.display = "block";
         } else {
           ampWarningEl.style.display = "none";
@@ -1062,7 +1076,6 @@
         downloadVideo.download = `${selectedExpMode}_${cfg.label}_${timestamp}.${ext}`;
         downloadVideo.textContent = `動画を保存 (${cfg.label} / ${(blob.size / 1024 / 1024).toFixed(1)} MB)`;
 
-        // 検証モードの場合は提示順のTXTファイルと画面テキストも用意
         if (selectedExpMode === "valid" && validationSequence.length > 0) {
           const orderText = validationSequence.join(",");
           const txtBlob = new Blob([orderText + "\n"], { type: "text/plain;charset=utf-8" });
@@ -1105,10 +1118,7 @@
         const normX = (steps === 1) ? 0.5 : minX + (maxX - minX) * (i / (steps - 1));
         setDotPosition(normX);
 
-        // 3秒クールタイム（注視点 + 円ゲージカウントダウン）
         await runTimerAnimation(CONFIG.CALIB_COOL_SEC, `${i + 1} / ${steps}`, true, signal);
-
-        // 10秒注視フェーズ（注視点・背景・隅の終了ボタン以外は何も表示しない）
         await sleepAbortable(CONFIG.CALIB_GAZE_SEC, signal);
       }
     }
@@ -1120,7 +1130,6 @@
       setDotPosition(0.5);
       startMetronome();
 
-      // 中断されるまで待機
       await new Promise((_, reject) => {
         if (signal.aborted) return reject(new DOMException("Aborted", "AbortError"));
         signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
@@ -1138,16 +1147,13 @@
       const minX = CONFIG.VALID_MARGIN_X;
       const maxX = 1.0 - CONFIG.VALID_MARGIN_X;
 
-      // 各周回で0〜4をシャッフルしつつ、境界でも直前と同じIDにならないようシーケンス生成
       let prevId = -1;
       for (let loop = 0; loop < CONFIG.VALID_LOOPS; loop++) {
         const pool = Array.from({ length: numPoints }, (_, idx) => idx);
-        // Fisher-Yates シャッフル
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
         }
-        // 前周の最後の点と今周の最初の点が同じならスワップ
         if (pool[0] === prevId && pool.length > 1) {
           [pool[0], pool[1]] = [pool[1], pool[0]];
         }
@@ -1177,14 +1183,12 @@
       hideDot();
       ampWarningEl.style.display = "none";
       setBackgroundState("state-idle");
-      document.body.classList.add("is-running");
+      appRoot.classList.add("is-running");
 
       try {
-        // Step 1: 録画開始前の3秒カウントダウン
         currentPhase = "countdown";
         await runTimerAnimation(CONFIG.PRE_REC_COUNTDOWN_SEC, "まもなく録画開始", false, signal);
 
-        // Step 2: 録画開始 & 導入フェーズ（正面3秒 → 顔振り3秒）
         startMediaRecording();
         currentPhase = "intro";
 
@@ -1192,7 +1196,6 @@
         await runTimerAnimation(CONFIG.INTRO_FRONT_SEC, "正面を向いてください", true, signal);
         await runTimerAnimation(CONFIG.INTRO_SHAKE_SEC, "顔を左右に振ってください", true, signal);
 
-        // Step 3: 選択されたモードの本処理を実行
         if (selectedExpMode === "calib") {
           await runCalibrationMode(signal);
         } else if (selectedExpMode === "vor") {
@@ -1201,11 +1204,9 @@
           await runValidationMode(signal);
         }
 
-        // 自動終了時（キャリブレーション / 検証モード完了後）
         finishSession(true);
       } catch (err) {
         if (err.name === "AbortError") {
-          // ユーザーによる手動終了
           finishSession(false);
         } else {
           console.error(err);
@@ -1224,14 +1225,13 @@
       timerOverlay.style.display = "none";
       ampWarningEl.style.display = "none";
       setBackgroundState("state-idle");
-      document.body.classList.remove("is-running");
+      appRoot.classList.remove("is-running");
 
       if (!completedNaturally && (!mediaRecorder || recordedChunks.length === 0)) {
         statusLabel.textContent = "中断しました";
       }
     }
 
-    // 画面隅の終了アイコンボタン
     btnStopIcon.addEventListener("click", () => {
       if (sessionAbortController) {
         sessionAbortController.abort();
