@@ -487,9 +487,9 @@
 <body>
   <div id="app-root" class="state-idle">
 
-    <!-- 距離実測用2点（左端基準点・右端基準点） -->
-    <div id="measure-dot-left" class="measure-dot"><span id="measure-label-left" class="measure-label">ID -3</span></div>
-    <div id="measure-dot-right" class="measure-dot"><span id="measure-label-right" class="measure-label">ID +3</span></div>
+    <!-- 距離実測用2点（常にID -2 と ID +2 に統一） -->
+    <div id="measure-dot-left" class="measure-dot"><span id="measure-label-left" class="measure-label">ID -2</span></div>
+    <div id="measure-dot-right" class="measure-dot"><span id="measure-label-right" class="measure-label">ID +2</span></div>
 
     <!-- ===== 準備画面 ===== -->
     <div id="setup-screen">
@@ -760,11 +760,11 @@
         return;
       }
 
-      const steps = (selectedExpMode === "valid") ? CONFIG.VALID_POINTS : CONFIG.CALIB_STEPS;
+      const refSteps = CONFIG.VALID_POINTS; // 常に±2基準（4区間分割）で統一
       const marginX = (selectedExpMode === "valid") ? CONFIG.VALID_MARGIN_X : CONFIG.CALIB_MARGIN_X;
 
-      const leftSpec = getTargetSpecByIndex(0, steps, marginX);
-      const rightSpec = getTargetSpecByIndex(steps - 1, steps, marginX);
+      const leftSpec = getTargetSpecByIndex(0, refSteps, marginX);
+      const rightSpec = getTargetSpecByIndex(refSteps - 1, refSteps, marginX);
 
       measureDotLeft.style.left = `${(leftSpec.normX * 100).toFixed(3)}%`;
       measureLabelLeft.textContent = `ID ${formatSignedId(leftSpec.id)}`;
