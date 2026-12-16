@@ -1012,6 +1012,12 @@
      *   - Roll  : カメラ画面上での顔の傾き角（縦ロック横持ち時は約±90°）
      * を計算する。
      */
+    function normalizeAngle180(deg) {
+      let a = ((deg + 180) % 360 + 360) % 360 - 180;
+      if (a === -180) a = 180;
+      return a;
+    }
+
     function extractAnglesDegrees(matrixData) {
       // Col 1: 顔の上方向ベクトル U_face = (ux, uy, uz)
       const ux = matrixData[4];
@@ -1022,9 +1028,15 @@
       const fy = matrixData[9];
       const fz = matrixData[10];
 
-      // 1. 画面平面上での顔の傾き角 Roll（縦持ち正面なら約0°、縦ロック横持ちなら約±90°）
+      // 1. カメラ画像座標系基準の Roll（縦ロック横持ち時は約 0°、縦持ち時は約 -90°）
       const rollRad = Math.atan2(ux, uy);
-      const rollDeg = rollRad * (180 / Math.PI);
+      let rollDeg = rollRad * (180 / Math.PI);
+
+      // 画面が縦向き（portrait）の場合は +90° オフセットして正面＝約0°に揃える（横向き時はそのまま）
+      const isPortrait = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+      if (isPortrait) {
+        rollDeg = normalizeAngle180(rollDeg + 90);
+      }
 
       // 2. カメラZ軸まわりに -rollRad 回転させて「顔の上方向」を基準上方向に揃えた後の前方ベクトル F'
       const cosR = Math.cos(rollRad);
