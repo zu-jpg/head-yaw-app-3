@@ -500,7 +500,8 @@
 
         <div id="metrics">
           実解像度: <span id="cam-res">-</span> / 実FPS: <span id="cam-fps">-</span> / 推論FPS: <span id="inf-fps">-</span><br>
-          Yaw角: <span id="yaw-val">0.0</span>° / 周波数: <span id="freq-val">0.00</span> Hz / 振幅: <span id="amp-val">0.0</span>°
+          Yaw: <span id="yaw-val">0.0</span>° / Pitch: <span id="pitch-val">0.0</span>° / Roll: <span id="roll-val">0.0</span>°<br>
+          周波数: <span id="freq-val">0.00</span> Hz / 振幅: <span id="amp-val">0.0</span>°
         </div>
 
         <!-- 実験モード選択 -->
@@ -690,6 +691,8 @@
     const camFpsEl = document.getElementById("cam-fps");
     const infFpsEl = document.getElementById("inf-fps");
     const yawValEl = document.getElementById("yaw-val");
+    const pitchValEl = document.getElementById("pitch-val");
+    const rollValEl = document.getElementById("roll-val");
     const freqValEl = document.getElementById("freq-val");
     const ampValEl = document.getElementById("amp-val");
 
@@ -993,18 +996,46 @@
     }
 
     /**
-     * 4x4変換行列（列優先）から Pitch, Yaw, Roll（度）を抽出
+     * 4x4変換行列（列優先）から、画面/デバイスの向き（0°/±90°/180°）に依存しない
+     * 顔本体固有の Yaw（左右振り）, Pitch（上下振り）, Roll（首傾げ）を抽出する。
+     *
+     * MediaPipe 顔ローカル基底（列優先 4x4 行列）：
+     *   Col 0 (m[0..2])  = R_face : 顔の右方向ベクトル（耳→耳）
+     *   Col 1 (m[4..6])  = U_face : 顔の上方向ベクトル（顎→額）
+     *   Col 2 (m[8..10]) = F_face : 顔の前方ベクトル（後頭部→鼻先）
+     *
+     * 画面平面 (X-Y) 上で「顔の上方向 U_face」が基準上方向（Roll = 0）になるように
+     * カメラZ軸まわりにロール角 φ = atan2(U_x, U_y) だけ逆回転して Roll を除去することで、
+     * デバイスが縦持ちでも縦ロック横持ち（±90°回転）でも、顔本体の軸基準で一貫して
+     *   - Yaw   : 顔の上下軸（顎→額）まわりの左右回転（首の横振り）
+     *   - Pitch : 顔の左右軸（耳→耳）まわりの上下回転（うなずき）
+     *   - Roll  : カメラ画面上での顔の傾き角（縦ロック横持ち時は約±90°）
+     * を計算する。
      */
     function extractAnglesDegrees(matrixData) {
-      const m02 = matrixData[8];
-      const m12 = matrixData[9];
-      const m22 = matrixData[10];
-      const m00 = matrixData[0];
-      const m10 = matrixData[1];
+      // Col 1: 顔の上方向ベクトル U_face = (ux, uy, uz)
+      const ux = matrixData[4];
+      const uy = matrixData[5];
 
-      const yawDeg = Math.atan2(m02, m22) * (180 / Math.PI);
-      const pitchDeg = Math.asin(Math.max(-1, Math.min(1, -m12))) * (180 / Math.PI);
-      const rollDeg = Math.atan2(m10, m00) * (180 / Math.PI);
+      // Col 2: 顔の前方ベクトル F_face = (fx, fy, fz)
+      const fx = matrixData[8];
+      const fy = matrixData[9];
+      const fz = matrixData[10];
+
+      // 1. 画面平面上での顔の傾き角 Roll（縦持ち正面なら約0°、縦ロック横持ちなら約±90°）
+      const rollRad = Math.atan2(ux, uy);
+      const rollDeg = rollRad * (180 / Math.PI);
+
+      // 2. カメラZ軸まわりに -rollRad 回転させて「顔の上方向」を基準上方向に揃えた後の前方ベクトル F'
+      const cosR = Math.cos(rollRad);
+      const sinR = Math.sin(rollRad);
+      const fxAligned = fx * cosR - fy * sinR; // 顔ローカル右方向への鼻先の傾き成分
+      const fyAligned = fx * sinR + fy * cosR; // 顔ローカル上方向への鼻先の傾き成分
+
+      // 3. 顔本体固有の Yaw（左右振り）と Pitch（上下振り）
+      const yawDeg = Math.atan2(fxAligned, fz) * (180 / Math.PI);
+      const pitchDeg = Math.asin(Math.max(-1, Math.min(1, -fyAligned))) * (180 / Math.PI);
+
       return { yawDeg, pitchDeg, rollDeg };
     }
 
@@ -1165,6 +1196,8 @@
         if (results.facialTransformationMatrixes && results.facialTransformationMatrixes.length > 0) {
           const { yawDeg: rawYaw, pitchDeg, rollDeg } = extractAnglesDegrees(results.facialTransformationMatrixes[0].data);
           smoothedYaw = (smoothedYaw === null) ? rawYaw : (0.75 * rawYaw + 0.25 * smoothedYaw);
+          pitchValEl.textContent = pitchDeg.toFixed(1);
+          rollValEl.textContent = rollDeg.toFixed(1);
           updateVorAnalysis(smoothedYaw, now);
           appendCsvRow(now, rawYaw, smoothedYaw, pitchDeg, rollDeg);
         }
