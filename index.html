@@ -46,11 +46,13 @@
       }
     }
 
-    /* 背景色ステータス（VOR練習時・VOR実行中・待機時） */
-    #app-root.state-idle { background-color: #1e1e1e; }
-    #app-root.state-low  { background-color: #1565C0; } /* 遅い：青 */
-    #app-root.state-ok   { background-color: #2E7D32; } /* ちょうど良い：緑 */
-    #app-root.state-high { background-color: #C62828; } /* 速い：赤 */
+    /* 背景色ステータス（VOR練習時・VOR実行中・待機時・キャリブレーション・検証） */
+    #app-root.state-idle      { background-color: #1e1e1e; }
+    #app-root.state-gray      { background-color: #616161; } /* 画面反射防止のグレー */
+    #app-root.state-light-red { background-color: #b75c5c; } /* 許容角度超過（薄い赤） */
+    #app-root.state-low       { background-color: #1565C0; } /* 遅い：青 */
+    #app-root.state-ok        { background-color: #2E7D32; } /* ちょうど良い：緑 */
+    #app-root.state-high      { background-color: #C62828; } /* 速い：赤 */
 
     /* ===== 準備画面（録画前・録画停止後） ===== */
     #setup-screen {
@@ -631,6 +633,7 @@
       CALIB_STEPS: 7,
       CALIB_COOL_SEC: 3,
       CALIB_GAZE_SEC: 10,
+      CALIB_MAX_REL_YAW_DEG: 20,
 
       // 検証モード：キャリブレーション（-3〜+3）より狭い範囲の5点（-2, -1, 0, +1, +2）
       VALID_IDS: [-2, -1, 0, 1, 2],
@@ -730,6 +733,10 @@
 
     // 検証モードの提示順（符号付きID配列）
     let validationSequence = [];
+
+    // キャリブレーション開始時の正面基準Yaw角（未取得時はnull）
+    let calibBaseYawDeg = null;
+    let calibBaseSamples = [];
 
     // 録画開始時刻とCSVログバッファ
     let recordingStartTime = null;
@@ -1065,7 +1072,7 @@
     }
 
     function setBackgroundState(stateClass) {
-      appRoot.classList.remove("state-idle", "state-low", "state-ok", "state-high");
+      appRoot.classList.remove("state-idle", "state-gray", "state-light-red", "state-low", "state-ok", "state-high");
       appRoot.classList.add(stateClass);
     }
 
@@ -1157,6 +1164,22 @@
           ampWarningEl.style.display = "block";
         } else {
           ampWarningEl.style.display = "none";
+        }
+      } else if (sessionActive && selectedExpMode === "calib") {
+        // 導入の正面注視フェーズ中は基準正面Yawをサンプル収集
+        if (currentPhase === "intro_front") {
+          calibBaseSamples.push(yawDeg);
+        }
+        // 基準角度が記録済みであれば、その角度から±20°以内はグレー、超えたら薄い赤
+        if (calibBaseYawDeg !== null && (currentPhase === "calib_cool" || currentPhase === "calib_gaze")) {
+          const relYaw = Math.abs(yawDeg - calibBaseYawDeg);
+          if (relYaw <= CONFIG.CALIB_MAX_REL_YAW_DEG) {
+            setBackgroundState("state-gray");
+          } else {
+            setBackgroundState("state-light-red");
+          }
+        } else {
+          setBackgroundState("state-gray");
         }
       }
     }
@@ -1354,7 +1377,7 @@
 
     // 1. キャリブレーションモード（左:-3 〜 中央:0 〜 右:+3）
     async function runCalibrationMode(signal) {
-      setBackgroundState("state-idle");
+      setBackgroundState("state-gray");
 
       const steps = CONFIG.CALIB_STEPS;
       for (let i = 0; i < steps; i++) {
@@ -1382,10 +1405,10 @@
       });
     }
 
-    // 3. 検証モード（-2, -1, 0, +1, +2 の5点を3秒毎にランダム×2周・連続重複なし）
+    // 3. 検証モード（-2, -1, 0, +1, +2 の5点を3秒毎にランダム×2周・1か所目は中心0以外・連続重複なし）
     async function runValidationMode(signal) {
       currentPhase = "valid";
-      setBackgroundState("state-idle");
+      setBackgroundState("state-gray");
       validationSequence = [];
 
       const validIds = CONFIG.VALID_IDS;
@@ -1397,6 +1420,13 @@
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        // 1周目の最初（1か所目）は中心(0)以外にする
+        if (loop === 0 && pool[0] === 0 && pool.length > 1) {
+          const nonZeroIdx = pool.findIndex((v) => v !== 0);
+          if (nonZeroIdx > 0) {
+            [pool[0], pool[nonZeroIdx]] = [pool[nonZeroIdx], pool[0]];
+          }
         }
         if (pool[0] === prevId && pool.length > 1) {
           [pool[0], pool[1]] = [pool[1], pool[0]];
@@ -1429,14 +1459,22 @@
       const { signal } = sessionAbortController;
 
       resultBox.style.display = "none";
-      clearFixationTarget();
+      calibBaseYawDeg = null;
+      calibBaseSamples = [];
       ampWarningEl.style.display = "none";
-      setBackgroundState("state-idle");
+      // キャリブレーション・検証モード時は反射防止のため最初からグレー背景にする
+      if (selectedExpMode === "calib" || selectedExpMode === "valid") {
+        setBackgroundState("state-gray");
+      } else {
+        setBackgroundState("state-idle");
+      }
       appRoot.classList.add("is-running");
 
       try {
+        // カメラ撮影前の3秒待ち時間も中央（ID 0）に注視点を表示し、タイマーはその下に配置
         currentPhase = "countdown";
-        await runTimerAnimation(CONFIG.PRE_REC_COUNTDOWN_SEC, "まもなく録画開始", false, signal);
+        setFixationTarget(0, 0.5);
+        await runTimerAnimation(CONFIG.PRE_REC_COUNTDOWN_SEC, "まもなく録画開始", true, signal);
 
         startMediaRecording();
 
@@ -1444,6 +1482,14 @@
         currentPhase = "intro_front";
         setFixationTarget(0, 0.5);
         await runTimerAnimation(CONFIG.INTRO_FRONT_SEC, "正面を向いてください", true, signal);
+
+        // 正面注視区間の平均Yaw角を基準角度として記録（キャリブレーション判定用）
+        if (calibBaseSamples.length > 0) {
+          const sum = calibBaseSamples.reduce((acc, v) => acc + v, 0);
+          calibBaseYawDeg = sum / calibBaseSamples.length;
+        } else {
+          calibBaseYawDeg = smoothedYaw !== null ? smoothedYaw : 0;
+        }
 
         // 続いて中央（ID 0）で顔を振る（3秒）
         currentPhase = "intro_shake";
